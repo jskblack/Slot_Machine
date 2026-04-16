@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>創意拉霸機</title>
+  <style>
+    body { font-family: "Microsoft JhengHei", sans-serif; text-align: center; background: #f5f7fa; padding: 30px; }
+    h1 { margin-bottom: 20px; }
+    .machine { display: flex; justify-content: center; gap: 20px; margin: 30px 0; }
+    .slot { width: 150px; height: 100px; background: white; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); overflow: hidden; position: relative; }
+    .slot-inner { position: absolute; width: 100%; text-align: center; font-size: 20px; font-weight: bold; transition: transform 0.3s ease-out; }
+    .item { height: 100px; display: flex; align-items: center; justify-content: center; }
+    button { padding: 10px 20px; font-size: 18px; border: none; border-radius: 10px; background: #4CAF50; color: white; cursor: pointer; }
+    button:hover { background: #45a049; }
+    .result { margin-top: 30px; font-size: 22px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h1>🎰 創意拉霸機</h1>
+<p>點擊按鈕，產生「人 + 物品 + 動作」的創意組合！</p>
+
+<div class="machine">
+  <div class="slot"><div class="slot-inner" id="person"></div></div>
+  <div class="slot"><div class="slot-inner" id="object"></div></div>
+  <div class="slot"><div class="slot-inner" id="action"></div></div>
+</div>
+
+<button onclick="spin()">開始拉霸！</button>
+
+<div class="result" id="result"></div>
+
+<audio id="startSound" src="start.mp3" preload="auto"></audio>
+<audio id="spinSound" src="spin.mp3" preload="auto" loop></audio>
+<audio id="stopSound" src="stop.mp3" preload="auto"></audio>
+
+<script>
+const people = ["小學生","科學家","廚師","偵探","外星人","魔法師","運動員","老師","網紅","機器人"];
+const objects = ["鉛筆","手機","飛機","魔法書","足球","電腦","背包","相機","雨傘","時光機"];
+const actions = ["跑步","飛行","偷偷觀察","發明東西","拍影片","解謎","做實驗","冒險","開派對","拯救世界"];
+
+function createItems(arr, elementId) {
+  const container = document.getElementById(elementId);
+  container.innerHTML = "";
+  arr.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.textContent = item;
+    container.appendChild(div);
+  });
+}
+
+createItems(people, "person");
+createItems(objects, "object");
+createItems(actions, "action");
+
+function play(id){
+  const a = document.getElementById(id);
+  if(!a) return;
+  a.currentTime = 0;
+  a.play().catch(()=>{});
+}
+
+// 🎯 差一點中獎效果
+function spinSlot(arr, elementId, duration, finalIndex) {
+  const container = document.getElementById(elementId);
+  let count = 0;
+
+  const interval = setInterval(() => {
+    container.style.transform = `translateY(-${Math.floor(Math.random()*arr.length)*100}px)`;
+    count++;
+
+    if (count > duration) {
+      clearInterval(interval);
+
+      // 👇 先停在「前一格」（差一點）
+      let nearIndex = finalIndex - 1;
+      if (nearIndex < 0) nearIndex = arr.length - 1;
+
+      container.style.transform = `translateY(-${nearIndex * 100}px)`;
+
+      // 👇 再「跳一下」到正確答案
+      setTimeout(() => {
+        container.style.transition = "transform 0.2s ease-in";
+        container.style.transform = `translateY(-${finalIndex * 100}px)`;
+
+        // 還原 transition（避免影響下次）
+        setTimeout(() => {
+          container.style.transition = "transform 0.3s ease-out";
+        }, 200);
+      }, 150);
+    }
+  }, 100);
+}
+
+function spin() {
+  play('startSound');
+
+  const spinAudio = document.getElementById('spinSound');
+  spinAudio.currentTime = 0;
+  spinAudio.play().catch(()=>{});
+
+  const pIndex = Math.floor(Math.random() * people.length);
+  const oIndex = Math.floor(Math.random() * objects.length);
+  const aIndex = Math.floor(Math.random() * actions.length);
+
+  spinSlot(people, "person", 15, pIndex);
+  spinSlot(objects, "object", 20, oIndex);
+  spinSlot(actions, "action", 25, aIndex);
+
+  setTimeout(() => {
+    spinAudio.pause();
+    play('stopSound');
+
+    const p = people[pIndex];
+    const o = objects[oIndex];
+    const a = actions[aIndex];
+
+    document.getElementById("result").textContent = `👉 ${p} 使用 ${o} 正在 ${a}`;
+  }, 2600);
+}
+</script>
+
+</body>
+</html>
